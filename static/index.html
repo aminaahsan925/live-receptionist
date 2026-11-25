@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live Receptionist — try it on your business</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <span class="tag">Live AI Receptionist — built by Amina Abru</span>
+    <h1>Your receptionist, answering while you work.</h1>
+    <p>Customers message at 9pm. This receptionist answers straight away — from <b>your own</b> services, prices and hours — and books appointments, takes orders, or logs a problem for you to call back.</p>
+    <p>It speaks English, Urdu, Roman Urdu and Punjabi, and it never invents a price.</p>
+  </div>
+
+  <div class="card">
+    <h2>Try the live demo — Dune Hair &amp; Beauty, Edinburgh</h2>
+    <p class="muted">A real salon, with its real published price list (19 services). Ask it anything — "how much is a men's haircut?", "men's haircut kitne ka hai", or book a blow dry.</p>
+    <a class="btn" href="#" id="demoBtn">Chat with Dune's receptionist →</a>
+  </div>
+
+  <div class="card">
+    <h2>Try it on your business</h2>
+    <p class="muted">Fill in your own details and get a live receptionist for your business in under a minute. Nothing is shared — your details stay in this demo until you ask for your own copy.</p>
+    <form id="bizForm">
+      <label for="bizName">Business name *</label>
+      <input id="bizName" required placeholder="e.g. Rose Beauty Salon">
+
+      <label for="bizType">Business type *</label>
+      <select id="bizType">
+        <option value="salon">Salon / Hair &amp; Beauty</option>
+        <option value="clinic">Clinic / Health</option>
+        <option value="bakery">Bakery / Café</option>
+        <option value="academy">Academy / School</option>
+        <option value="restaurant">Restaurant / Takeaway</option>
+        <option value="shop">Shop / Store</option>
+        <option value="general">General / Other business</option>
+      </select>
+      <button type="button" class="btn small secondary" id="templateBtn">Fill in sample items for this type</button>
+      <span class="muted" id="templateNote"></span>
+
+      <label>What you offer — services / menu items / courses / products *</label>
+      <div id="items"></div>
+      <button type="button" class="btn small secondary" id="addItemBtn">+ Add another item</button>
+
+      <label for="hours">Opening hours</label>
+      <input id="hours" placeholder="e.g. Tue–Sat 9am–6pm. Closed Mondays.">
+      <div class="row">
+        <div>
+          <label for="openTime">Opens at (for booking checks, optional)</label>
+          <input id="openTime" type="time" value="09:00">
+        </div>
+        <div>
+          <label for="closeTime">Closes at (optional)</label>
+          <input id="closeTime" type="time" value="18:00">
+        </div>
+      </div>
+      <label for="closedDays">Closed on (hold Ctrl/Cmd to pick several)</label>
+      <select id="closedDays" multiple size="3">
+        <option>Monday</option><option>Tuesday</option><option>Wednesday</option>
+        <option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option>
+      </select>
+
+      <label for="location">Address / location</label>
+      <input id="location" placeholder="e.g. 12 High Street, Leeds">
+
+      <div class="row">
+        <div>
+          <label for="ownerEmail">Your email (optional — so leads can reach you)</label>
+          <input id="ownerEmail" type="email" placeholder="you@yourbusiness.com">
+        </div>
+        <div>
+          <label for="ownerPhone">Your phone (optional)</label>
+          <input id="ownerPhone" placeholder="+44 ...">
+        </div>
+      </div>
+
+      <label for="policies">Policies / notes (optional — refunds, exchanges, cancellations)</label>
+      <textarea id="policies" rows="2" placeholder="e.g. Full refund if cancelled 24 hours before. Wrong orders are replaced free."></textarea>
+      <p class="muted">The receptionist uses these notes when a customer reports a problem.</p>
+
+      <button type="submit" class="btn">Create my live receptionist →</button>
+      <p class="muted" id="formError"></p>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>What it does</h2>
+    <p>🗣️ <b>Speaks your customer's language</b> — English, Urdu, Roman Urdu, Punjabi.</p>
+    <p>📅 <b>Books appointments</b> for salons and clinics, and <b>takes orders</b> for bakeries, restaurants and shops.</p>
+    <p>🎓 <b>Answers course and fee questions</b> for academies and schools.</p>
+    <p>🛠️ <b>Handles problems</b> — wrong order, late delivery, refund — and logs them as open issues for you to call back.</p>
+    <p>📋 <b>Every chat, booking and order is saved</b> on your <a href="/dashboard">owner dashboard</a> — your lead list.</p>
+  </div>
+</div>
+<script src="/static/app.js"></script>
+</body>
+</html>

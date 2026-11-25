@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chat — Live Receptionist</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="chat-shell">
+  <div class="chat-head">
+    <h1 id="bizName">…</h1>
+    <p id="bizSub">AI receptionist — answers from this business's own prices and hours</p>
+  </div>
+  <div class="menu" id="menuBox"><b>What we offer</b><span class="muted">Loading…</span></div>
+  <div id="messages"></div>
+  <div class="lang-chips">
+    <button class="chip" data-say="Hello! What services do you offer?">English</button>
+    <button class="chip" data-say="Assalam-o-Alaikum! Aap kya offer karte hain?">Roman Urdu</button>
+    <button class="chip" data-say="Sat Sri Akal! Tusi ki offer karde ho?">Roman Punjabi</button>
+    <button class="chip" data-say="السلام علیکم! آپ کیا پیش کرتے ہیں؟">Urdu</button>
+  </div>
+  <form class="chat-input" id="chatForm">
+    <input id="chatText" autocomplete="off" placeholder="Type your message… (English, Urdu, Roman Urdu, Punjabi)">
+    <button type="submit">Send</button>
+  </form>
+  <p class="muted"><a href="/">← Make a receptionist for your own business</a> · <a href="/dashboard">Owner dashboard</a></p>
+</div>
+<script src="/static/app.js"></script>
+</body>
+</html>

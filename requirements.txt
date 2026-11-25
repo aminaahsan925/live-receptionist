@@ -1,0 +1,9 @@
+fastapi>=0.110
+uvicorn>=0.29
+httpx>=0.27
+pydantic>=2.6
+
+# Optional — only used when the matching env var is set:
+# pymongo>=4.6    # MONGODB_URI set -> store in MongoDB Atlas instead of JSON
+# sentry-sdk>=1.40 # SENTRY_DSN set -> error monitoring
+# Groq needs no extra package: it is called over HTTPS with httpx.
