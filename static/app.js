@@ -54,13 +54,6 @@ if (bizForm) {
     }
   };
 
-  document.getElementById("demoBtn").onclick = async (e) => {
-    e.preventDefault();
-    const demo = await api("/api/demo");
-    const session = await api("/api/sessions", "POST", { business_id: demo.id });
-    location.href = "/chat?session=" + session.id;
-  };
-
   bizForm.onsubmit = async (e) => {
     e.preventDefault();
     const err = document.getElementById("formError");
@@ -95,6 +88,46 @@ if (bizForm) {
   };
 }
 
+/* ---------------- demo picker (landing page) ---------------- */
+
+const demoPicker = document.getElementById("demoPicker");
+if (demoPicker) {
+  api("/api/demos").then((demos) => {
+    demoPicker.innerHTML = "";
+    demos.forEach((d) => {
+      const card = document.createElement("div");
+      card.className = "demo-card";
+      const badge = d.is_sample
+        ? '<span class="badge info">SAMPLE — fictional prices</span>'
+        : '<span class="badge ok">REAL BUSINESS — real prices</span>';
+      const preview = d.items.slice(0, 3).map((it) => esc(it.name) + " — " + esc(it.price)).join("<br>");
+      card.innerHTML =
+        "<h3>" + esc(d.name) + "</h3>" +
+        "<p class='muted'>" + badge + " · " + esc(d.type) + "</p>" +
+        "<p>" + preview + (d.items.length > 3 ? "<br><span class='muted'>+" + (d.items.length - 3) + " more…</span>" : "") + "</p>";
+      const btn = document.createElement("button");
+      btn.className = "btn small";
+      btn.textContent = "Chat with this receptionist →";
+      btn.onclick = async () => {
+        btn.disabled = true;
+        btn.textContent = "Starting chat…";
+        try {
+          const session = await api("/api/sessions", "POST", { business_id: d.id });
+          location.href = "/chat?session=" + session.id;
+        } catch (e) {
+          document.getElementById("demoError").textContent = "Could not start the chat: " + e.message;
+          btn.disabled = false;
+          btn.textContent = "Chat with this receptionist →";
+        }
+      };
+      card.appendChild(btn);
+      demoPicker.appendChild(card);
+    });
+  }).catch((e) => {
+    demoPicker.innerHTML = '<p class="muted">Could not load demos: ' + esc(e.message) + "</p>";
+  });
+}
+
 /* ---------------- chat page ---------------- */
 
 const chatForm = document.getElementById("chatForm");
@@ -113,13 +146,6 @@ if (chatForm) {
   }
 
   async function loadBusiness() {
-    // find the business via the dashboard list is overkill; use session via a
-    // lightweight trick: the demo endpoint only covers Dune. Instead, fetch
-    // all businesses and match by trying messages history is empty, so we
-    // store the business id on the session when creating it — simplest is to
-    // ask the server for the session's business through the messages list
-    // endpoint plus a small header. For now: load businesses and pick the one
-    // whose id matches the session's business via the dashboard endpoint.
     const dash = await api("/api/dashboard");
     const session = dash.sessions.find((s) => s.id === sessionId);
     if (!session) { addMsg("Sorry — this chat session was not found. Please start again from the home page.", "bot"); return; }
@@ -157,28 +183,64 @@ if (chatForm) {
 /* ---------------- dashboard ---------------- */
 
 if (document.getElementById("issues")) {
+  // cols: [header, fn(row), rawHtml?]
   function table(rows, cols) {
     if (!rows.length) return '<p class="empty">Nothing here yet.</p>';
     let html = "<table><tr>" + cols.map((c) => "<th>" + esc(c[0]) + "</th>").join("") + "</tr>";
     rows.forEach((r) => {
-      html += "<tr>" + cols.map((c) => "<td>" + esc(c[1](r)) + "</td>").join("") + "</tr>";
+      html += "<tr>" + cols.map((c) => "<td>" + (c[2] ? c[1](r) : esc(c[1](r))) + "</td>").join("") + "</tr>";
     });
     return html + "</table>";
   }
-  api("/api/dashboard").then((d) => {
+
+  // target is "resolve-issue:<id>", "confirm-booking:<id>" or
+  // "decline-booking:<id>". The button carries data-act + data-id; the
+  // document click handler below does the API call.
+  function actionBtn(label, cls, target) {
+    const parts = target.split(":");
+    const kind = parts[0];
+    const id = parts[1];
+    const act = kind === "resolve-issue" ? "Resolve"
+      : kind === "confirm-booking" ? "Confirm" : "Decline";
+    return '<button class="btn small ' + cls + '" data-act="' + act +
+      '" data-id="' + esc(id) + '">' + label + "</button>";
+  }
+
+  async function loadDashboard() {
+    const d = await api("/api/dashboard");
     const bizById = {};
     d.businesses.forEach((b) => { bizById[b.id] = b.name; });
+    const a = d.analytics || {};
+    const c = a.counts || {};
+    document.getElementById("stats").innerHTML =
+      '<div class="stats">' +
+      statCard(c.sessions || 0, "chats started") +
+      statCard(c.bookings || 0, "bookings") +
+      statCard(c.orders || 0, "orders") +
+      statCard(c.open_issues || 0, "open issues") +
+      statCard((a.conversion_percent || 0) + "%", "chats → booking/order") +
+      "</div>" +
+      '<p class="muted">' + (a.converted_sessions || 0) + " of " + (c.sessions || 0) +
+      " chats turned into a booking or an order.</p>";
+    document.getElementById("recent").innerHTML =
+      (a.recent_activity || []).length
+        ? "<ul>" + a.recent_activity.map((r) =>
+            "<li><b>" + esc(r.kind) + "</b> " + esc(r.reference) + " — " + esc(r.text) +
+            ' <span class="badge info">' + esc(r.status) + "</span></li>").join("") + "</ul>"
+        : '<p class="empty">Nothing yet — try a demo chat first.</p>';
     const open = d.issues.filter((i) => i.status === "open");
     document.getElementById("issues").innerHTML =
       table(open, [
         ["Ref", (r) => r.reference], ["Problem", (r) => r.problem_type],
         ["What happened", (r) => r.summary], ["Customer", (r) => r.customer_name + " — " + r.customer_contact],
         ["Business", (r) => bizById[r.business_id] || ""], ["When", (r) => r.created_at],
+        ["", (r) => actionBtn("Resolve", "secondary", "resolve-issue:" + r.id), true],
       ]) + (open.length ? '<p><span class="badge open">needs callback</span> — call these customers back first.</p>' : "");
     document.getElementById("bookings").innerHTML = table(d.bookings, [
       ["Ref", (r) => r.reference], ["Service", (r) => r.service],
       ["When", (r) => r.date + " " + r.time], ["Customer", (r) => r.customer_name + " — " + r.customer_phone],
       ["Status", (r) => r.status], ["Business", (r) => bizById[r.business_id] || ""],
+      ["", (r) => bookingActions(r), true],
     ]);
     document.getElementById("orders").innerHTML = table(d.orders, [
       ["Ref", (r) => r.reference],
@@ -191,7 +253,41 @@ if (document.getElementById("issues")) {
       ["Started", (r) => r.created_at],
       ["Session", (r) => r.id],
     ]);
-  }).catch((e) => {
+  }
+
+  function statCard(value, label) {
+    return '<div class="stat"><div class="stat-num">' + esc(value) + '</div><div class="muted">' + esc(label) + "</div></div>";
+  }
+
+  function bookingActions(r) {
+    if (r.status === "needs_confirmation") {
+      return actionBtn("Confirm", "", "confirm-booking:" + r.id) + " " +
+        actionBtn("Decline", "danger", "decline-booking:" + r.id);
+    }
+    if (r.status === "confirmed") {
+      return actionBtn("Decline", "danger", "decline-booking:" + r.id);
+    }
+    return "";
+  }
+
+  document.addEventListener("click", async (e) => {
+    const btn = e.target.closest("button[data-act]");
+    if (!btn) return;
+    const act = btn.dataset.act;
+    const id = btn.dataset.id;
+    btn.disabled = true;
+    try {
+      if (act === "Resolve") await api("/api/issues/" + id + "/resolve", "POST");
+      if (act === "Confirm") await api("/api/bookings/" + id + "/confirm", "POST");
+      if (act === "Decline") await api("/api/bookings/" + id + "/decline", "POST");
+      await loadDashboard();
+    } catch (err) {
+      btn.disabled = false;
+      alert("Could not do that: " + err.message);
+    }
+  });
+
+  loadDashboard().catch((e) => {
     document.getElementById("issues").textContent = "Could not load dashboard: " + e.message;
   });
 }

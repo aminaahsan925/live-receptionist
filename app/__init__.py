@@ -10,6 +10,6 @@ from __future__ import annotations
 
 import os
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 
 DATA_DIR = os.environ.get("RECEPTIONIST_DATA_DIR", os.path.join(os.path.dirname(__file__), "..", "data"))

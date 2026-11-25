@@ -3,25 +3,45 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Live Receptionist — try it on your business</title>
+<title>Live Receptionist — your business, answered in any language</title>
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
 <div class="wrap">
   <div class="hero">
     <span class="tag">Live AI Receptionist — built by Amina Abru</span>
-    <h1>Your receptionist, answering while you work.</h1>
-    <p>Customers message at 9pm. This receptionist answers straight away — from <b>your own</b> services, prices and hours — and books appointments, takes orders, or logs a problem for you to call back.</p>
-    <p>It speaks English, Urdu, Roman Urdu and Punjabi, and it never invents a price.</p>
+    <h1>Never miss a customer again.</h1>
+    <p>Your customers message at 9pm, in Urdu, in Punjabi, in English. This receptionist answers straight away — from <b>your own</b> services, prices and hours — books appointments, takes orders, and sorts out problems while you work.</p>
+    <p>It never invents a price. It never guesses your hours. If it can't solve a problem, it takes the customer's details and puts them on your list to call back.</p>
+    <a class="btn" href="#try-demo">Try a live demo ↓</a>
+    <a class="btn secondary" href="#pilot" style="color:#fff;border-color:#fff;background:transparent">Free 2-week pilot</a>
+  </div>
+
+  <div class="card" id="try-demo">
+    <h2>Try it live — right now, no sign-up</h2>
+    <p class="muted">Pick a business and chat with its receptionist. Ask about prices, book something, place an order, or report a problem — in English, Urdu, Roman Urdu or Punjabi.</p>
+    <div id="demoPicker"><p class="muted">Loading demos…</p></div>
+    <p class="muted" id="demoError"></p>
   </div>
 
   <div class="card">
-    <h2>Try the live demo — Dune Hair &amp; Beauty, Edinburgh</h2>
-    <p class="muted">A real salon, with its real published price list (19 services). Ask it anything — "how much is a men's haircut?", "men's haircut kitne ka hai", or book a blow dry.</p>
-    <a class="btn" href="#" id="demoBtn">Chat with Dune's receptionist →</a>
+    <h2>What it does for your business</h2>
+    <p>🗣️ <b>Speaks your customer's language</b> — English, Urdu, Roman Urdu, Punjabi, and more when connected to AI.</p>
+    <p>📅 <b>Books appointments</b> for salons and clinics — and lets customers change or cancel by booking reference.</p>
+    <p>🛒 <b>Takes orders</b> for bakeries, restaurants and shops.</p>
+    <p>🎓 <b>Answers course and fee questions</b> for academies and schools.</p>
+    <p>🛠️ <b>Handles problems</b> — wrong order, late delivery, refund. It quotes your policy if it covers the problem, otherwise logs it as an open issue for you to call back.</p>
+    <p>📋 <b>Every chat, booking and order is saved</b> on your <a href="/dashboard">owner dashboard</a> — your lead list, with counts and conversion.</p>
   </div>
 
-  <div class="card">
+  <div class="card" id="pilot">
+    <h2>Free 2-week pilot</h2>
+    <p>Want this answering for <b>your</b> business? We set it up with your real services, prices and hours, and it runs free for two weeks. You keep every lead it collects. After two weeks you decide — keep it, or walk away with your data.</p>
+    <p class="muted">No card needed for the pilot. To start, fill in your business below and try it first — then get in touch and we'll put your live version up.</p>
+    <a class="btn" href="#try-own">Set up my business ↓</a>
+  </div>
+
+  <div class="card" id="try-own">
     <h2>Try it on your business</h2>
     <p class="muted">Fill in your own details and get a live receptionist for your business in under a minute. Nothing is shared — your details stay in this demo until you ask for your own copy.</p>
     <form id="bizForm">
@@ -86,14 +106,7 @@
     </form>
   </div>
 
-  <div class="card">
-    <h2>What it does</h2>
-    <p>🗣️ <b>Speaks your customer's language</b> — English, Urdu, Roman Urdu, Punjabi.</p>
-    <p>📅 <b>Books appointments</b> for salons and clinics, and <b>takes orders</b> for bakeries, restaurants and shops.</p>
-    <p>🎓 <b>Answers course and fee questions</b> for academies and schools.</p>
-    <p>🛠️ <b>Handles problems</b> — wrong order, late delivery, refund — and logs them as open issues for you to call back.</p>
-    <p>📋 <b>Every chat, booking and order is saved</b> on your <a href="/dashboard">owner dashboard</a> — your lead list.</p>
-  </div>
+  <p class="muted">Built by Amina Abru — FastAPI + plain HTML/JS. The Dune demo uses the salon's real published prices; the other demos are clearly labelled samples with fictional prices.</p>
 </div>
 <script src="/static/app.js"></script>
 </body>

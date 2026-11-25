@@ -15,7 +15,10 @@ Endpoints:
   GET  /api/sessions/{id}/messages
   POST /api/sessions/{id}/messages   send a visitor message, get the reply
   POST /api/bookings          create a booking directly
-  GET  /api/dashboard         lead list: sessions, bookings, orders, issues
+  POST /api/bookings/{id}/confirm   owner confirms a booking
+  POST /api/bookings/{id}/decline   owner declines a booking
+  GET  /api/demos             all pre-loaded demo businesses (Dune + samples)
+  GET  /api/dashboard         lead list + analytics: sessions, bookings, orders, issues
 """
 
 from __future__ import annotations
@@ -39,6 +42,7 @@ from .dune_data import (
     DUNE_SERVICES,
     DUNE_TYPE,
 )
+from .sample_demos import SAMPLE_DEMOS
 from .models import (
     Booking,
     BookingCreate,
@@ -78,7 +82,7 @@ brain = brain_mod.Brain(store)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    ensure_demo_business()
+    ensure_demo_businesses()
     yield
 
 
@@ -86,28 +90,48 @@ app = FastAPI(title="Live Receptionist", version=VERSION, lifespan=lifespan)
 
 
 # ---------------------------------------------------------------------------
-# Demo business: Dune Hair & Beauty (real verified data, see dune_data.py)
+# Demo businesses: Dune Hair & Beauty (real verified data, see dune_data.py)
+# plus three clearly-labelled SAMPLE demo businesses (see sample_demos.py)
 # ---------------------------------------------------------------------------
 
 def ensure_demo_business() -> dict:
-    existing = store.find("businesses", is_demo=True)
-    if existing:
-        return existing[0]
-    demo = BusinessCreate(
-        name=DUNE_NAME,
-        type=DUNE_TYPE,  # type: ignore[arg-type]
-        items=list(DUNE_SERVICES),
-        opening_hours="Closed Mondays. Opening hours not published — the salon confirms times by phone.",
-        closed_days=list(DUNE_CLOSED_DAYS),
-        location=DUNE_LOCATION,
-        owner_email=DUNE_EMAIL,
-        owner_phone=DUNE_PHONE,
-        is_demo=True,
-    )
-    record = {**demo.model_dump(), "id": new_id(), "created_at": now_iso()}
-    store.insert("businesses", record)
-    logger.info("Seeded demo business: %s", DUNE_NAME)
-    return record
+    ensure_demo_businesses()
+    demos = store.find("businesses", is_demo=True)
+    for demo in demos:
+        if not demo.get("is_sample"):
+            return demo
+    if demos:
+        return demos[0]
+    raise HTTPException(status_code=500, detail="Demo business could not be seeded.")
+
+
+def ensure_demo_businesses() -> list[dict]:
+    """Seed Dune + the sample demos if they are not there yet. Each demo
+    is seeded individually by name, so an older install that only has
+    Dune still gets the samples added."""
+    existing_names = {b["name"] for b in store.find("businesses", is_demo=True)}
+    if DUNE_NAME not in existing_names:
+        demo = BusinessCreate(
+            name=DUNE_NAME,
+            type=DUNE_TYPE,  # type: ignore[arg-type]
+            items=list(DUNE_SERVICES),
+            opening_hours="Closed Mondays. Opening hours not published — the salon confirms times by phone.",
+            closed_days=list(DUNE_CLOSED_DAYS),
+            location=DUNE_LOCATION,
+            owner_email=DUNE_EMAIL,
+            owner_phone=DUNE_PHONE,
+            is_demo=True,
+        )
+        record = {**demo.model_dump(), "id": new_id(), "created_at": now_iso()}
+        store.insert("businesses", record)
+        logger.info("Seeded demo business: %s", DUNE_NAME)
+    for sample in SAMPLE_DEMOS:
+        if sample.name in existing_names:
+            continue
+        record = {**sample.model_dump(), "id": new_id(), "created_at": now_iso()}
+        store.insert("businesses", record)
+        logger.info("Seeded sample demo business: %s", sample.name)
+    return store.find("businesses", is_demo=True)
 
 
 # ---------------------------------------------------------------------------
@@ -145,6 +169,16 @@ def health() -> dict:
 @app.get("/api/demo")
 def demo() -> dict:
     return ensure_demo_business()
+
+
+@app.get("/api/demos")
+def demos() -> list[dict]:
+    """All pre-loaded demo businesses: Dune (real) first, then the three
+    clearly-labelled SAMPLE demos (bakery, academy, clinic)."""
+    all_demos = ensure_demo_businesses()
+    real = [d for d in all_demos if not d.get("is_sample")]
+    samples = [d for d in all_demos if d.get("is_sample")]
+    return real + samples
 
 
 @app.post("/api/businesses", status_code=201)
@@ -258,14 +292,80 @@ def create_booking(payload: BookingCreate) -> dict:
 
 @app.get("/api/dashboard")
 def dashboard() -> dict:
-    """The lead list: every try-it session, booking, order and open issue."""
+    """The lead list + analytics: every try-it session, booking, order and
+    open issue, plus counts, conversion and recent activity."""
+    sessions = store.all("sessions")
+    bookings = store.all("bookings")
+    orders = store.all("orders")
+    issues = store.all("issues")
+    businesses = store.all("businesses")
+    converted = {b.get("session_id") for b in bookings} | {o.get("session_id") for o in orders}
+    converted.discard("")
+    converted.discard(None)
+    open_issues = [i for i in issues if i.get("status") == "open"]
+    recent: list[dict] = []
+    for b in bookings:
+        recent.append({"kind": "booking", "reference": b.get("reference", ""),
+                       "text": f"{b.get('service', '')} — {b.get('customer_name', '')}",
+                       "status": b.get("status", ""), "created_at": b.get("created_at", "")})
+    for o in orders:
+        items = ", ".join(f"{i.get('quantity', 1)} × {i.get('name', '')}" for i in o.get("items", []))
+        recent.append({"kind": "order", "reference": o.get("reference", ""),
+                       "text": f"{items} — {o.get('customer_name', '')}",
+                       "status": o.get("status", ""), "created_at": o.get("created_at", "")})
+    for i in issues:
+        recent.append({"kind": "issue", "reference": i.get("reference", ""),
+                       "text": i.get("summary", "")[:120],
+                       "status": i.get("status", ""), "created_at": i.get("created_at", "")})
+    recent.sort(key=lambda r: r["created_at"], reverse=True)
+    per_business: dict[str, dict] = {}
+    for b in businesses:
+        per_business[b["id"]] = {"name": b["name"],
+                                 "sessions": sum(1 for s in sessions if s.get("business_id") == b["id"]),
+                                 "bookings": sum(1 for x in bookings if x.get("business_id") == b["id"]),
+                                 "orders": sum(1 for x in orders if x.get("business_id") == b["id"])}
     return {
-        "sessions": sorted(store.all("sessions"), key=lambda r: r["created_at"], reverse=True),
-        "bookings": sorted(store.all("bookings"), key=lambda r: r["created_at"], reverse=True),
-        "orders": sorted(store.all("orders"), key=lambda r: r["created_at"], reverse=True),
-        "issues": sorted(store.all("issues"), key=lambda r: r["created_at"], reverse=True),
-        "businesses": store.all("businesses"),
+        "sessions": sorted(sessions, key=lambda r: r["created_at"], reverse=True),
+        "bookings": sorted(bookings, key=lambda r: r["created_at"], reverse=True),
+        "orders": sorted(orders, key=lambda r: r["created_at"], reverse=True),
+        "issues": sorted(issues, key=lambda r: r["created_at"], reverse=True),
+        "businesses": businesses,
+        "analytics": {
+            "counts": {
+                "sessions": len(sessions),
+                "bookings": len(bookings),
+                "orders": len(orders),
+                "open_issues": len(open_issues),
+                "resolved_issues": len(issues) - len(open_issues),
+            },
+            "converted_sessions": len(converted),
+            "conversion_percent": round(100 * len(converted) / len(sessions), 1) if sessions else 0.0,
+            "recent_activity": recent[:10],
+            "per_business": per_business,
+        },
     }
+
+
+@app.post("/api/bookings/{booking_id}/confirm")
+def confirm_booking(booking_id: str) -> dict:
+    booking = store.get("bookings", booking_id)
+    if not booking:
+        raise HTTPException(status_code=404, detail="Booking not found.")
+    if booking.get("status") == "cancelled":
+        raise HTTPException(status_code=422, detail="Booking was cancelled by the visitor.")
+    if booking.get("status") == "declined":
+        raise HTTPException(status_code=422, detail="Booking was declined already.")
+    return store.update("bookings", booking_id, {"status": "confirmed"})
+
+
+@app.post("/api/bookings/{booking_id}/decline")
+def decline_booking(booking_id: str) -> dict:
+    booking = store.get("bookings", booking_id)
+    if not booking:
+        raise HTTPException(status_code=404, detail="Booking not found.")
+    if booking.get("status") == "cancelled":
+        raise HTTPException(status_code=422, detail="Booking was cancelled by the visitor.")
+    return store.update("bookings", booking_id, {"status": "declined"})
 
 
 @app.post("/api/issues/{issue_id}/resolve")

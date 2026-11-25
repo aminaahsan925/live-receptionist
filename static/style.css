@@ -78,6 +78,14 @@ th { color: var(--muted); font-size: 12px; text-transform: uppercase; }
 .badge.open { background: #fef3c7; color: #92400e; }
 .badge.ok { background: #dcfce7; color: #166534; }
 .badge.info { background: #dbeafe; color: #1e40af; }
+/* demo picker cards + dashboard stats */
+.demo-card { border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+.demo-card h3 { margin: 0 0 4px; }
+.demo-card p { margin: 6px 0; }
+.stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+.stat { background: #f8fafc; border: 1px solid var(--line); border-radius: 10px; padding: 12px; text-align: center; }
+.stat-num { font-size: 26px; font-weight: 800; }
+@media (max-width: 640px) { .stats { grid-template-columns: repeat(2, 1fr); } }
 .empty { color: var(--muted); font-style: italic; }
 @media (max-width: 640px) {
   .row, .row3 { grid-template-columns: 1fr; }

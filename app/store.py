@@ -85,9 +85,11 @@ class JsonStore:
     def all(self, collection: str) -> list[dict]:
         return self._load(collection)
 
-    def find(self, collection: str, **filters: str) -> list[dict]:
+    def find(self, collection: str, **filters) -> list[dict]:
         rows = self._load(collection)
-        return [r for r in rows if all(str(r.get(k, "")) == v for k, v in filters.items())]
+        # Direct equality (not str()): boolean filters such as
+        # is_demo=True must match stored booleans, not the string "True".
+        return [r for r in rows if all(r.get(k) == v for k, v in filters.items())]
 
 
 class MongoStore:

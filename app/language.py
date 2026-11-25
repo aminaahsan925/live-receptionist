@@ -346,6 +346,78 @@ T: dict[str, dict[str, str]] = {
         "ur": "آپ کا مطلب کون سا تھا؟\n{items}",
         "pa-ro": "Tuhada matlab kehra si?\n{items}",
     },
+    "ask_booking_ref": {
+        "en": "Of course — what is your booking reference? It looks like BK-XXXXXX and was in your confirmation message.",
+        "ro-ur": "Zaroor — aap ka booking reference kya hai? Ye BK-XXXXXX jaisa hota hai aur aap ke confirmation message mein tha.",
+        "ur": "ضرور — آپ کا بکنگ ریفرنس کیا ہے؟ یہ BK-XXXXXX جیسا ہوتا ہے اور آپ کے تصدیقی پیغام میں تھا۔",
+        "pa-ro": "Zaroor — tuhada booking reference ki hai? Eh BK-XXXXXX warga hunda hai te tuhade confirmation message vich si.",
+    },
+    "booking_not_found": {
+        "en": "I couldn't find a booking with reference {ref}. Please check the reference — it looks like BK-XXXXXX — or give me the name and phone number the booking was made under.",
+        "ro-ur": "Mujhe {ref} reference wali booking nahi mili. Reference dobara check karein — ye BK-XXXXXX jaisa hota hai — ya wo naam aur phone number batayein jis par booking hui thi.",
+        "ur": "مجھے {ref} ریفرنس والی بکنگ نہیں ملی۔ ریفرنس دوبارہ چیک کریں — یہ BK-XXXXXX جیسا ہوتا ہے — یا وہ نام اور فون نمبر بتائیں جس پر بکنگ ہوئی تھی۔",
+        "pa-ro": "Mainu {ref} reference wali booking nahi mili. Reference dobara check karo — eh BK-XXXXXX warga hunda hai — ya oh naam te phone number daso jis te booking hoyi si.",
+    },
+    "booking_status": {
+        "en": "Your booking {ref}: {item_name} on {date} at {time}, for {name2}. Status: {status_text}.",
+        "ro-ur": "Aap ki booking {ref}: {item_name}, {date} ko {time} par, {name2} ke naam se. Status: {status_text}.",
+        "ur": "آپ کی بکنگ {ref}: {item_name}، {date} کو {time} پر، {name2} کے نام سے۔ حیثیت: {status_text}۔",
+        "pa-ro": "Tuhadi booking {ref}: {item_name}, {date} nu {time} te, {name2} de naam te. Status: {status_text}.",
+    },
+    "status_needs_confirmation": {
+        "en": "waiting for the owner to confirm the time",
+        "ro-ur": "owner se time confirm hone ka intezar hai",
+        "ur": "مالک سے وقت کی تصدیق کا انتظار ہے",
+        "pa-ro": "malik ton time confirm hon da intezar hai",
+    },
+    "status_confirmed": {
+        "en": "confirmed — see you then",
+        "ro-ur": "confirm ho gayi hai",
+        "ur": "تصدیق ہو گئی ہے",
+        "pa-ro": "confirm ho gayi hai",
+    },
+    "status_declined": {
+        "en": "declined by the business — please pick another time",
+        "ro-ur": "business ne mana kar diya hai — koi aur time chun lein",
+        "ur": "کاروبار نے منع کر دیا ہے — کوئی اور وقت منتخب کریں",
+        "pa-ro": "business ne mana kar ditta hai — hor time chun lo",
+    },
+    "status_cancelled": {
+        "en": "cancelled",
+        "ro-ur": "cancel ho gayi hai",
+        "ur": "منسوخ ہو گئی ہے",
+        "pa-ro": "cancel ho gayi hai",
+    },
+    "booking_cancelled": {
+        "en": "Done — your booking {ref} ({item_name} on {date} at {time}) is cancelled. Would you like to book a different time instead?",
+        "ro-ur": "Ho gaya — aap ki booking {ref} ({item_name}, {date} ko {time}) cancel ho gayi. Kya aap koi aur time book karna chahenge?",
+        "ur": "ہو گیا — آپ کی بکنگ {ref} ({item_name}، {date} کو {time}) منسوخ ہو گئی۔ کیا آپ کوئی اور وقت بک کرنا چاہیں گے؟",
+        "pa-ro": "Ho gaya — tuhadi booking {ref} ({item_name}, {date} nu {time}) cancel ho gayi. Ki tusi hor time book karna chahoge?",
+    },
+    "booking_already_cancelled": {
+        "en": "That booking {ref} is already cancelled. Would you like to make a new booking instead?",
+        "ro-ur": "Wo booking {ref} pehle se cancel hai. Kya aap nayi booking karna chahenge?",
+        "ur": "وہ بکنگ {ref} پہلے سے منسوخ ہے۔ کیا آپ نئی بکنگ کرنا چاہیں گے؟",
+        "pa-ro": "Oh booking {ref} pehlan ton cancel hai. Ki tusi nayi booking karna chahoge?",
+    },
+    "booking_change_ask_date": {
+        "en": "No problem — let's change booking {ref} ({item_name}). Which new day would you like? You can say 'tomorrow', 'Friday', or a date like 2026-12-05.",
+        "ro-ur": "Koi baat nahi — chaliye booking {ref} ({item_name}) badalte hain. Konsa naya din chahiye? Aap 'kal', 'Jumma', ya tareekh jaise 2026-12-05 likh sakte hain.",
+        "ur": "کوئی بات نہیں — چلیے بکنگ {ref} ({item_name}) بدلتے ہیں۔ کون سا نیا دن چاہیے؟ آپ 'کل'، 'جمعہ'، یا تاریخ جیسے 2026-12-05 لکھ سکتے ہیں۔",
+        "pa-ro": "Koi gal nahi — chalo booking {ref} ({item_name}) badalde haan. Kehra nawa din chahida hai? Tusi 'kall', 'Jumma', ya tareekh jiven 2026-12-05 likh sakde ho.",
+    },
+    "booking_change_ask_time": {
+        "en": "And what time on {date}? For example '10:30' or '2pm'.",
+        "ro-ur": "{date} ko kis time? Masalan '10:30' ya '2pm'.",
+        "ur": "{date} کو کس وقت؟ مثلاً '10:30' یا '2pm'۔",
+        "pa-ro": "{date} nu kis time? Jiven '10:30' ya '2pm'.",
+    },
+    "booking_changed": {
+        "en": "Done — your booking {ref} is now {item_name} on {date} at {time}. The owner will confirm the new time. Anything else I can help with?",
+        "ro-ur": "Ho gaya — aap ki booking {ref} ab {item_name}, {date} ko {time} par hai. Owner naya time confirm karega. Aur kuch madad chahiye?",
+        "ur": "ہو گیا — آپ کی بکنگ {ref} اب {item_name}، {date} کو {time} پر ہے۔ مالک نیا وقت کی تصدیق کرے گا۔ اور کچھ مدد چاہیے؟",
+        "pa-ro": "Ho gaya — tuhadi booking {ref} hun {item_name}, {date} nu {time} te hai. Malik nawa time confirm karega. Hor kuj madad chahidi hai?",
+    },
 }
 
 

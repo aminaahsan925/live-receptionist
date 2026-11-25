@@ -66,6 +66,10 @@ class BusinessCreate(BaseModel):
     owner_phone: str = ""
     policies: str = ""  # optional: refund/exchange/cancellation notes, used for issues
     is_demo: bool = False
+    # True for the clearly-labelled SAMPLE demo businesses (fictional
+    # names/prices). Dune is a real business, so is_demo=True but
+    # is_sample=False. Sample prices must never be shown as real.
+    is_sample: bool = False
 
 
 class Business(BusinessCreate):
@@ -116,7 +120,9 @@ class BookingCreate(BaseModel):
 class Booking(BookingCreate):
     id: str
     reference: str
-    status: str = "confirmed"  # or "needs_confirmation" when hours were unknown
+    # needs_confirmation -> confirmed / declined (owner, from the dashboard)
+    # cancelled (visitor, in chat). Confirmed bookings can still be declined.
+    status: str = "confirmed"
     created_at: str
 
 

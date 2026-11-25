@@ -227,6 +227,36 @@ NO_WORDS = {"no", "nahi", "nahin", "na", "nope"}
 PHONE_RE = re.compile(r"\+?[\d][\d\s\-()]{6,15}\d")
 EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
 
+BOOKING_REF_RE = re.compile(r"\b(BK-[A-Za-z0-9]{6})\b", re.IGNORECASE)
+
+CANCEL_WORDS = {"cancel", "cancel karna", "cancel karni", "mansookh", "khatam", "khatam karo"}
+CHANGE_WORDS = {"change", "change karna", "badal", "badalna", "badlo", "reschedule", "move", "shift", "بدل"}
+STATUS_WORDS = {"status", "confirm hui", "confirmed hai", "meri booking", "my booking",
+                "booking ka status", "booking confirm", "booking hui"}
+
+
+def extract_booking_ref(text: str) -> str:
+    """A booking reference like BK-C41451, upper-cased, or ''."""
+    m = BOOKING_REF_RE.search(text or "")
+    return m.group(1).upper() if m else ""
+
+
+def _ctx(state: dict) -> dict:
+    """Conversation memory: what the visitor talked about earlier."""
+    return dict(state.get("context") or {})
+
+
+def _remember(state: dict, **kw) -> dict:
+    ctx = _ctx(state)
+    ctx.update(kw)
+    state["context"] = ctx
+    return ctx
+
+
+def _fresh_state(state: dict, **kw) -> dict:
+    """A new flow state that keeps the conversation memory."""
+    return {"context": _ctx(state), **kw}
+
 
 def _extract_phone(text: str) -> str:
     m = PHONE_RE.search(text)
@@ -249,12 +279,31 @@ class Brain:
 
         if flow == "booking":
             result = self._booking_step(business, session, state, text, language)
+        elif flow == "booking_change":
+            result = self._booking_change_step(business, session, state, text, language)
+        elif flow == "booking_manage":
+            result = self._booking_manage_step(business, session, state, text, language)
         elif flow == "order":
             result = self._order_step(business, session, state, text, language)
         elif flow == "issue":
             result = self._issue_step(business, session, state, text, language)
         else:
             result = self._fresh_intent(business, session, text, language)
+
+        # Real AI brain: when the rules could not answer (unusual phrasing,
+        # a language outside the four covered, an item we do not sell), let
+        # Groq draft a reply grounded in the business's real data. The
+        # draft is validated before it is shown; anything invented is
+        # discarded and the rule-based answer stands.
+        if result.get("needs_llm") and groq_client.groq_available():
+            llm_reply = self._try_llm(business, session, text, language)
+            if llm_reply:
+                return {
+                    "reply": llm_reply,
+                    "language": language,
+                    "action": "llm_answer",
+                    "reference": "",
+                }
 
         reply_text = result["reply"]
         # Optional Groq rephrase — facts already fixed in the draft.
@@ -269,23 +318,73 @@ class Brain:
             "reference": result.get("reference", ""),
         }
 
+    def _try_llm(self, business: Business, session: dict, text: str, language: str) -> str | None:
+        """Ask Groq for a grounded draft; return it only if it passes the
+        fact check, otherwise None (caller keeps the rule-based reply)."""
+        history = self.store.find("messages", session_id=session["id"])[-6:]
+        draft = groq_client.answer_with_groq(business, history, text, language)
+        if draft and groq_client.validate_llm_reply(draft, business, text):
+            return draft
+        return None
+
+    def _status_text(self, status: str, language: str) -> str:
+        return reply(f"status_{status}", language) if f"status_{status}" in T else status
+
     # -- fresh intent --------------------------------------------------------
     def _fresh_intent(self, business: Business, session: dict, text: str, language: str) -> dict:
         from .models import ITEM_WORD
 
         item_word = ITEM_WORD[business.type]
+        state = session.get("state") or {}
+        ctx = _ctx(state)
         intent = detect_intent(text, language)
+        msg = _norm(text)
+
+        # -- booking management: cancel / change / status -------------------
+        ref = extract_booking_ref(text)
+        action = ""
+        if any(w in msg for w in CANCEL_WORDS):
+            action = "cancel"
+        elif any(w in msg for w in CHANGE_WORDS) and ("booking" in msg or ref):
+            action = "change"
+        elif any(w in msg for w in STATUS_WORDS) or (ref and "booking" in msg):
+            action = "status"
+        if action:
+            if not ref:
+                ref = ctx.get("last_booking_ref", "")
+            if not ref:
+                session["state"] = _fresh_state(state, flow="booking_manage",
+                                                step="ref", action=action)
+                return {"reply": reply("ask_booking_ref", language)}
+            return self._manage_booking(business, session, text, language, action, ref)
+
+        # Conversation memory: a bare date ("tomorrow", "Friday", "kal ka
+        # time?") right after asking about a service means "book that
+        # service on that day".
+        if ctx.get("last_item"):
+            day = parse_date(text)
+            if day is not None and day >= date.today() and intent not in (
+                    "price", "list", "issue", "booking", "order"):
+                last_item = next((i for i in business.items if i.name == ctx["last_item"]), None)
+                if last_item:
+                    if business.closed_days and day.strftime("%A") in business.closed_days:
+                        return {"reply": reply("closed_day", language, day=day.strftime("%A"))}
+                    session["state"] = _fresh_state(
+                        state, flow="booking", step="time", item=last_item.name,
+                        date=day.isoformat(), date_label=day.strftime("%A %d %B %Y"))
+                    return {"reply": reply("ask_time", language,
+                                           date=day.strftime("%A %d %B %Y"))}
 
         if intent == "greeting":
             return {"reply": reply("greeting", language, name=business.name, item=item_word)}
         if intent == "thanks":
             return {"reply": reply("thanks", language)}
         if intent == "human":
-            session["state"] = {
-                "flow": "issue", "step": "contact",
-                "summary": "Visitor asked to speak to a human / the owner.",
-                "problem_type": "other",
-            }
+            session["state"] = _fresh_state(
+                state, flow="issue", step="contact",
+                summary="Visitor asked to speak to a human / the owner.",
+                problem_type="other",
+            )
             return {"reply": reply("human", language)}
         if intent == "issue":
             return self._start_issue(business, session, text, language)
@@ -307,21 +406,137 @@ class Brain:
         if intent == "price":
             item = pick_item(text, business.items)
             if item:
+                _remember(state, last_item=item.name, last_intent="price")
+                session["state"] = {"context": _ctx(state)}
                 duration = ""
                 if item.duration:
                     duration = reply("duration_suffix", language, duration=item.duration)
                 return {"reply": reply("price_answer", language, item_name=item.name,
                                        price=item.price, duration=duration)}
             return {"reply": reply("unknown_item", language, asked=text.strip(),
-                                   name=business.name, items=format_items(business.items))}
+                                   name=business.name, items=format_items(business.items)),
+                    "needs_llm": True}
         # No clear intent: maybe the visitor just named an item — answer price.
         item = pick_item(text, business.items)
         if item:
+            _remember(state, last_item=item.name, last_intent="price")
+            session["state"] = {"context": _ctx(state)}
             duration = ""
             if item.duration:
                 duration = reply("duration_suffix", language, duration=item.duration)
             return {"reply": reply("price_answer", language, item_name=item.name,
                                    price=item.price, duration=duration)}
+        return {"reply": reply("fallback", language, name=business.name),
+                "needs_llm": True}
+
+    # -- booking management ---------------------------------------------------
+    def _find_booking(self, ref: str) -> dict | None:
+        rows = self.store.find("bookings", reference=ref)
+        return rows[0] if rows else None
+
+    def _booking_label(self, booking: dict) -> str:
+        try:
+            day = date.fromisoformat(booking["date"])
+            label = day.strftime("%A %d %B %Y")
+        except (KeyError, ValueError):
+            label = booking.get("date", "")
+        return label
+
+    def _manage_booking(self, business: Business, session: dict, text: str,
+                        language: str, action: str, ref: str) -> dict:
+        booking = self._find_booking(ref)
+        if not booking or booking.get("business_id") != business.id:
+            return {"reply": reply("booking_not_found", language, ref=ref)}
+        state = session.get("state") or {}
+        _remember(state, last_booking_ref=ref)
+        session["state"] = {"context": _ctx(state)}
+        if booking["status"] == "cancelled" and action != "status":
+            return {"reply": reply("booking_already_cancelled", language, ref=ref)}
+        if action == "status":
+            return {"reply": reply("booking_status", language, ref=ref,
+                                   item_name=booking["service"],
+                                   date=self._booking_label(booking),
+                                   time=booking["time"],
+                                   name2=booking["customer_name"],
+                                   status_text=self._status_text(booking["status"], language))}
+        if action == "cancel":
+            self.store.update("bookings", booking["id"], {"status": "cancelled"})
+            return {"reply": reply("booking_cancelled", language, ref=ref,
+                                   item_name=booking["service"],
+                                   date=self._booking_label(booking),
+                                   time=booking["time"]),
+                    "action": "booking_cancelled", "reference": ref}
+        # change: ask for the new date (or use the date in this message).
+        day = parse_date(text)
+        if day is not None and day >= date.today():
+            if business.closed_days and day.strftime("%A") in business.closed_days:
+                session["state"] = _fresh_state(
+                    state, flow="booking_change", step="date",
+                    booking_ref=ref, booking_id=booking["id"])
+                return {"reply": reply("closed_day", language, day=day.strftime("%A"))}
+            session["state"] = _fresh_state(
+                state, flow="booking_change", step="time",
+                booking_ref=ref, booking_id=booking["id"],
+                date=day.isoformat(), date_label=day.strftime("%A %d %B %Y"))
+            return {"reply": reply("booking_change_ask_time", language,
+                                   date=day.strftime("%A %d %B %Y"))}
+        session["state"] = _fresh_state(
+            state, flow="booking_change", step="date",
+            booking_ref=ref, booking_id=booking["id"])
+        return {"reply": reply("booking_change_ask_date", language, ref=ref,
+                               item_name=booking["service"])}
+
+    def _booking_manage_step(self, business: Business, session: dict, state: dict,
+                             text: str, language: str) -> dict:
+        """Waiting for a booking reference after 'cancel/change my booking'."""
+        ref = extract_booking_ref(text)
+        if not ref:
+            return {"reply": reply("ask_booking_ref", language)}
+        action = state.get("action", "status")
+        session["state"] = {"context": _ctx(state)}
+        return self._manage_booking(business, session, text, language, action, ref)
+
+    def _booking_change_step(self, business: Business, session: dict, state: dict,
+                             text: str, language: str) -> dict:
+        step = state.get("step")
+        booking = self.store.get("bookings", state.get("booking_id", ""))
+        if not booking:
+            session["state"] = {"context": _ctx(state)}
+            return {"reply": reply("booking_not_found", language,
+                                   ref=state.get("booking_ref", ""))}
+        if step == "date":
+            day = parse_date(text)
+            if not day:
+                return {"reply": reply("bad_date", language)}
+            if business.closed_days and day.strftime("%A") in business.closed_days:
+                return {"reply": reply("closed_day", language, day=day.strftime("%A"))}
+            if day < date.today():
+                return {"reply": reply("bad_date", language)}
+            state.update({"step": "time", "date": day.isoformat(),
+                          "date_label": day.strftime("%A %d %B %Y")})
+            return {"reply": reply("booking_change_ask_time", language,
+                                   date=state["date_label"])}
+        if step == "time":
+            when = parse_time(text)
+            if not when:
+                return {"reply": reply("booking_change_ask_time", language,
+                                       date=state.get("date_label", ""))}
+            within = time_within_hours(when, business)
+            if within is False:
+                hours = business.opening_hours or f"{business.open_time}–{business.close_time}"
+                return {"reply": reply("bad_time", language, time=when, hours=hours)}
+            status = "needs_confirmation" if within is None else "confirmed"
+            self.store.update("bookings", booking["id"],
+                              {"date": state["date"], "time": when, "status": status})
+            session["state"] = {"context": _ctx(state)}
+            _remember(session["state"], last_booking_ref=state.get("booking_ref", ""))
+            return {"reply": reply("booking_changed", language,
+                                   ref=state.get("booking_ref", ""),
+                                   item_name=booking["service"],
+                                   date=state["date_label"], time=when),
+                    "action": "booking_changed",
+                    "reference": state.get("booking_ref", "")}
+        session["state"] = {"context": _ctx(state)}
         return {"reply": reply("fallback", language, name=business.name)}
 
     # -- booking flow --------------------------------------------------------
@@ -329,11 +544,24 @@ class Brain:
         from .models import ITEM_WORD
 
         item_word = ITEM_WORD[business.type]
+        state = session.get("state") or {}
         item = pick_item(text, business.items)
+        # Conversation memory: "book it" after asking about a service.
+        if not item:
+            last = _ctx(state).get("last_item")
+            item = next((i for i in business.items if i.name == last), None) if last else None
         if item:
-            session["state"] = {"flow": "booking", "step": "date", "item": item.name}
+            day = parse_date(text)
+            if day is not None and day >= date.today():
+                if business.closed_days and day.strftime("%A") in business.closed_days:
+                    return {"reply": reply("closed_day", language, day=day.strftime("%A"))}
+                session["state"] = _fresh_state(
+                    state, flow="booking", step="time", item=item.name,
+                    date=day.isoformat(), date_label=day.strftime("%A %d %B %Y"))
+                return {"reply": reply("ask_time", language, date=day.strftime("%A %d %B %Y"))}
+            session["state"] = _fresh_state(state, flow="booking", step="date", item=item.name)
             return {"reply": reply("ask_date", language, item_name=item.name)}
-        session["state"] = {"flow": "booking", "step": "item"}
+        session["state"] = _fresh_state(state, flow="booking", step="item")
         return {"reply": reply("ask_item_booking", language, item=item_word,
                                items=format_items(business.items))}
 
@@ -395,7 +623,8 @@ class Brain:
                 "created_at": datetime.now().isoformat(timespec="seconds"),
             }
             self.store.insert("bookings", booking)
-            session["state"] = {}
+            session["state"] = {"context": _ctx(state)}
+            _remember(session["state"], last_booking_ref=reference, last_item=state["item"])
             key = "booking_needs_confirmation" if state.get("needs_confirmation") else "booking_confirmed"
             return {
                 "reply": reply(key, language, item_name=state["item"], date=state["date_label"],
@@ -403,18 +632,25 @@ class Brain:
                 "action": "booking_created",
                 "reference": reference,
             }
-        session["state"] = {}
+        session["state"] = {"context": _ctx(state)}
         return {"reply": reply("fallback", language, name=business.name)}
 
     # -- order flow ----------------------------------------------------------
     def _start_order(self, business: Business, session: dict, text: str, language: str) -> dict:
         from .models import ITEM_WORD
 
+        state = session.get("state") or {}
         parsed = self._parse_order(text, business.items)
+        if not parsed:
+            # Conversation memory: "order it" after asking about an item.
+            last = _ctx(state).get("last_item")
+            last_item = next((i for i in business.items if i.name == last), None) if last else None
+            if last_item:
+                parsed = [{"name": last_item.name, "quantity": 1, "price": last_item.price}]
         if parsed:
-            session["state"] = {"flow": "order", "step": "confirm", "items": parsed}
+            session["state"] = _fresh_state(state, flow="order", step="confirm", items=parsed)
             return {"reply": reply("order_confirm", language, summary=self._order_summary(parsed))}
-        session["state"] = {"flow": "order", "step": "items"}
+        session["state"] = _fresh_state(state, flow="order", step="items")
         return {"reply": reply("ask_item_order", language, items=format_items(business.items))}
 
     def _parse_order(self, text: str, items: list[Item]) -> list[dict]:
@@ -481,25 +717,27 @@ class Brain:
                 "created_at": datetime.now().isoformat(timespec="seconds"),
             }
             self.store.insert("orders", order)
-            session["state"] = {}
+            session["state"] = {"context": _ctx(state)}
+            _remember(session["state"], last_order_ref=reference)
             return {
                 "reply": reply("order_done", language, summary=self._order_summary(state["items"]), ref=reference),
                 "action": "order_created",
                 "reference": reference,
             }
-        session["state"] = {}
+        session["state"] = {"context": _ctx(state)}
         return {"reply": reply("fallback", language, name=business.name)}
 
     # -- issue flow ----------------------------------------------------------
     def _start_issue(self, business: Business, session: dict, text: str, language: str) -> dict:
         problem_type = classify_problem(text)
-        state: dict = {"flow": "issue", "step": "details", "problem_type": problem_type,
-                       "summary": text.strip()}
+        state = session.get("state") or {}
+        issue_state: dict = {"flow": "issue", "step": "details", "problem_type": problem_type,
+                             "summary": text.strip()}
         if business.policies:
-            state["step"] = "policy_check"
-            session["state"] = state
+            issue_state["step"] = "policy_check"
+            session["state"] = _fresh_state(state, **issue_state)
             return {"reply": reply("issue_policy", language, policy=business.policies)}
-        session["state"] = state
+        session["state"] = _fresh_state(state, **issue_state)
         return {"reply": reply("issue_ask", language)}
 
     def _issue_step(self, business: Business, session: dict, state: dict, text: str, language: str) -> dict:
@@ -507,7 +745,7 @@ class Brain:
         if step == "policy_check":
             msg = _norm(text)
             if msg in YES_WORDS or any(w in msg for w in YES_WORDS | {"solved", "hal ho gaya", "theek ho gaya"}):
-                session["state"] = {}
+                session["state"] = {"context": _ctx(state)}
                 return {"reply": reply("thanks", language)}
             if len(text.strip()) > 15:
                 # Visitor skipped the yes/no and gave the details instead:
@@ -549,11 +787,12 @@ class Brain:
                 "created_at": datetime.now().isoformat(timespec="seconds"),
             }
             self.store.insert("issues", issue)
-            session["state"] = {}
+            session["state"] = {"context": _ctx(state)}
+            _remember(session["state"], last_issue_ref=reference)
             return {
                 "reply": reply("issue_done", language, ref=reference),
                 "action": "issue_created",
                 "reference": reference,
             }
-        session["state"] = {}
+        session["state"] = {"context": _ctx(state)}
         return {"reply": reply("fallback", language, name=business.name)}
