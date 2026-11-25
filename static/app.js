@@ -128,6 +128,82 @@ if (demoPicker) {
   });
 }
 
+/* ---------------- voice output (listen-only) ---------------- */
+/* Browser SpeechSynthesis only — the visitor listens to the agent's
+   replies instead of reading them. No microphone, no speech recognition,
+   no permissions prompt, no API key, no server cost. */
+const voiceSupported = typeof window !== "undefined" &&
+  "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+let voiceEnabled = false;   // "Read aloud" toggle in the chat header
+let voiceList = [];
+let speakingBtn = null;     // the Listen button currently speaking
+
+function loadVoices() {
+  if (!voiceSupported) return;
+  voiceList = window.speechSynthesis.getVoices();
+}
+if (voiceSupported) {
+  loadVoices();
+  if (typeof window.speechSynthesis.addEventListener === "function") {
+    window.speechSynthesis.addEventListener("voiceschanged", loadVoices);
+  }
+  window.speechSynthesis.onvoiceschanged = loadVoices;
+}
+
+/* Pick a voice for a reply language ("en" | "ur" | "ro-ur" | "pa-ro").
+   Roman Urdu is Urdu spoken in Latin letters, so it gets the Urdu voice
+   when one exists — that is what makes it sound right. Falls back
+   gracefully when the device has no matching voice. */
+function pickVoice(langCode) {
+  const prefs = {
+    "ur": ["ur"],
+    "ro-ur": ["ur", "hi"],
+    "pa-ro": ["pa", "ur"],
+    "en": ["en"],
+  }[langCode] || ["en"];
+  for (const prefix of prefs) {
+    const v = voiceList.find((voice) => voice.lang && voice.lang.toLowerCase().startsWith(prefix));
+    if (v) return { voice: v, lang: v.lang };
+  }
+  return {
+    voice: null,
+    lang: { "ur": "ur-PK", "ro-ur": "ur-PK", "pa-ro": "pa-IN", "en": "en-GB" }[langCode] || "en-GB",
+  };
+}
+
+function stopSpeaking() {
+  if (!voiceSupported) return;
+  window.speechSynthesis.cancel();
+  if (speakingBtn) {
+    speakingBtn.textContent = "🔊 Listen";
+    speakingBtn.classList.remove("speaking");
+    speakingBtn = null;
+  }
+}
+
+/* Read one reply aloud. Tapping the same button again stops it; tapping
+   another reply's button stops the first and reads the new one. */
+function speakText(text, langCode, btn) {
+  if (!voiceSupported) return;
+  if (speakingBtn === btn) { stopSpeaking(); return; }
+  stopSpeaking();
+  const picked = pickVoice(langCode || "en");
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = picked.lang;
+  if (picked.voice) utter.voice = picked.voice;
+  utter.onend = utter.onerror = () => {
+    if (speakingBtn === btn) {
+      btn.textContent = "🔊 Listen";
+      btn.classList.remove("speaking");
+      speakingBtn = null;
+    }
+  };
+  speakingBtn = btn;
+  btn.textContent = "■ Stop";
+  btn.classList.add("speaking");
+  window.speechSynthesis.speak(utter);
+}
+
 /* ---------------- chat page ---------------- */
 
 const chatForm = document.getElementById("chatForm");
@@ -137,10 +213,37 @@ if (chatForm) {
   const box = document.getElementById("messages");
   const input = document.getElementById("chatText");
 
-  function addMsg(text, who) {
+  /* "Read aloud" toggle — when on, every new receptionist reply is
+     spoken automatically. Hidden entirely where speech is unsupported. */
+  const readAloudBtn = document.getElementById("readAloudBtn");
+  const voiceNote = document.getElementById("voiceNote");
+  if (voiceSupported) {
+    readAloudBtn.hidden = false;
+    readAloudBtn.onclick = () => {
+      voiceEnabled = !voiceEnabled;
+      readAloudBtn.setAttribute("aria-pressed", String(voiceEnabled));
+      readAloudBtn.textContent = voiceEnabled ? "🔊 Read aloud: on" : "🔊 Read aloud: off";
+      if (!voiceEnabled) stopSpeaking();
+    };
+  } else if (voiceNote) {
+    voiceNote.hidden = false;
+  }
+
+  function addMsg(text, who, lang) {
     const div = document.createElement("div");
     div.className = "msg " + who;
-    div.textContent = text;
+    const span = document.createElement("span");
+    span.textContent = text;
+    div.appendChild(span);
+    if (who === "bot" && voiceSupported) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "speak-btn";
+      btn.textContent = "🔊 Listen";
+      btn.onclick = () => speakText(text, lang || "en", btn);
+      div.appendChild(btn);
+      if (voiceEnabled) speakText(text, lang || "en", btn);
+    }
     box.appendChild(div);
     box.scrollTop = box.scrollHeight;
   }
@@ -148,7 +251,7 @@ if (chatForm) {
   async function loadBusiness() {
     const dash = await api("/api/dashboard");
     const session = dash.sessions.find((s) => s.id === sessionId);
-    if (!session) { addMsg("Sorry — this chat session was not found. Please start again from the home page.", "bot"); return; }
+    if (!session) { addMsg("Sorry — this chat session was not found. Please start again from the home page.", "bot", "en"); return; }
     const biz = dash.businesses.find((b) => b.id === session.business_id);
     if (!biz) return;
     document.getElementById("bizName").textContent = biz.name + " — AI Receptionist";
@@ -156,7 +259,7 @@ if (chatForm) {
       (biz.location ? biz.location + " · " : "") + (biz.opening_hours || "Ask me about services, prices and bookings.");
     document.getElementById("menuBox").innerHTML = "<b>What we offer</b><br>" +
       biz.items.map((it) => esc(it.name) + " — " + esc(it.price) + (it.duration ? " (" + esc(it.duration) + ")" : "")).join("<br>");
-    addMsg("Hello! Welcome to " + biz.name + ". Ask me about our services and prices, our opening hours — or say 'book' or 'order' to get started. I understand English, Urdu, Roman Urdu and Punjabi.", "bot");
+    addMsg("Hello! Welcome to " + biz.name + ". Ask me about our services and prices, our opening hours — or say 'book' or 'order' to get started. I understand English, Urdu, Roman Urdu and Punjabi.", "bot", "en");
   }
 
   chatForm.onsubmit = async (e) => {
@@ -167,9 +270,9 @@ if (chatForm) {
     input.value = "";
     try {
       const res = await api("/api/sessions/" + sessionId + "/messages", "POST", { text });
-      addMsg(res.reply, "bot");
+      addMsg(res.reply, "bot", res.language);
     } catch (err) {
-      addMsg("Sorry, something went wrong on my side. Please try again.", "bot");
+      addMsg("Sorry, something went wrong on my side. Please try again.", "bot", "en");
     }
   };
 

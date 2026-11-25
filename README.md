@@ -129,6 +129,31 @@ Groq's model is `llama-3.3-70b-versatile`. Every draft the model writes
 is validated against the business's real prices and items before it is
 shown — see `app/groq_client.py:validate_llm_reply`.
 
+## Voice (listen-only)
+
+Visitors who prefer listening to reading can hear the receptionist
+instead. Every receptionist reply in the chat has a **🔊 Listen**
+button that reads that reply out loud (tap again to stop), and a
+**Read aloud** toggle in the chat header speaks each new reply
+automatically.
+
+- Uses the browser's built-in SpeechSynthesis — no API key, no server
+  cost, nothing is recorded or sent anywhere.
+- The voice matches the reply's language: Urdu voice for Urdu and
+  Roman Urdu (so Roman Urdu sounds right), Punjabi voice when the
+  device has one, English otherwise. If the device has no matching
+  voice it falls back to the default voice.
+- Listen-only by design: there is no microphone, no speech
+  recognition, and no permissions prompt. The visitor always types.
+- If the browser has no speech synthesis at all, the buttons are
+  hidden and the chat shows a short note ("Voice playback is not
+  supported in this browser — try Chrome").
+
+Voice quality depends on the visitor's browser and device — an Urdu
+voice may not exist on every device, and some browsers only load
+voices after the first tap. See `static/app.js` (`pickVoice`,
+`speakText`).
+
 ## API
 
 | Method | Path | What it does |

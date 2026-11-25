@@ -9,8 +9,14 @@
 <body>
 <div class="chat-shell">
   <div class="chat-head">
-    <h1 id="bizName">…</h1>
-    <p id="bizSub">AI receptionist — answers from this business's own prices and hours</p>
+    <div class="chat-head-row">
+      <div class="chat-head-text">
+        <h1 id="bizName">…</h1>
+        <p id="bizSub">AI receptionist — answers from this business's own prices and hours</p>
+      </div>
+      <button id="readAloudBtn" class="voice-toggle" type="button" aria-pressed="false" hidden>🔊 Read aloud: off</button>
+    </div>
+    <p id="voiceNote" class="voice-note" hidden>Voice playback is not supported in this browser — try Chrome to listen instead of reading.</p>
   </div>
   <div class="menu" id="menuBox"><b>What we offer</b><span class="muted">Loading…</span></div>
   <div id="messages"></div>
