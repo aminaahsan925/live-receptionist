@@ -96,15 +96,16 @@ if (demoPicker) {
     demoPicker.innerHTML = "";
     demos.forEach((d) => {
       const card = document.createElement("div");
-      card.className = "demo-card";
+      card.className = "demo-card" + (d.is_sample ? "" : " real");
       const badge = d.is_sample
         ? '<span class="badge info">SAMPLE — fictional prices</span>'
         : '<span class="badge ok">REAL BUSINESS — real prices</span>';
       const preview = d.items.slice(0, 3).map((it) => esc(it.name) + " — " + esc(it.price)).join("<br>");
       card.innerHTML =
-        "<h3>" + esc(d.name) + "</h3>" +
-        "<p class='muted'>" + badge + " · " + esc(d.type) + "</p>" +
-        "<p>" + preview + (d.items.length > 3 ? "<br><span class='muted'>+" + (d.items.length - 3) + " more…</span>" : "") + "</p>";
+        '<div class="demo-head"><span class="demo-mark" aria-hidden="true">' + esc(d.name.trim().charAt(0)) + '</span>' +
+        "<div><h3>" + esc(d.name) + "</h3>" +
+        "<p class='type-line'>" + badge + " · " + esc(d.type) + "</p></div></div>" +
+        "<p class='items-preview'>" + preview + (d.items.length > 3 ? "<br><span class='muted'>+" + (d.items.length - 3) + " more…</span>" : "") + "</p>";
       const btn = document.createElement("button");
       btn.className = "btn small";
       btn.textContent = "Chat with this receptionist →";
@@ -257,9 +258,25 @@ if (chatForm) {
     document.getElementById("bizName").textContent = biz.name + " — AI Receptionist";
     document.getElementById("bizSub").textContent =
       (biz.location ? biz.location + " · " : "") + (biz.opening_hours || "Ask me about services, prices and bookings.");
-    document.getElementById("menuBox").innerHTML = "<b>What we offer</b><br>" +
-      biz.items.map((it) => esc(it.name) + " — " + esc(it.price) + (it.duration ? " (" + esc(it.duration) + ")" : "")).join("<br>");
+    document.getElementById("menuBox").innerHTML = "<b>What we offer</b>" +
+      '<div class="menu-items">' +
+      biz.items.map((it) => '<span class="menu-item">' + esc(it.name) + " — " + esc(it.price) + (it.duration ? " (" + esc(it.duration) + ")" : "") + "</span>").join("") +
+      "</div>";
     addMsg("Hello! Welcome to " + biz.name + ". Ask me about our services and prices, our opening hours — or say 'book' or 'order' to get started. I understand English, Urdu, Roman Urdu and Punjabi.", "bot", "en");
+  }
+
+  /* Typing indicator — shown while the receptionist is replying. */
+  function showTyping() {
+    const div = document.createElement("div");
+    div.className = "msg bot typing";
+    div.id = "typingRow";
+    div.innerHTML = "<i></i><i></i><i></i>";
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+  }
+  function hideTyping() {
+    const row = document.getElementById("typingRow");
+    if (row) row.remove();
   }
 
   chatForm.onsubmit = async (e) => {
@@ -268,10 +285,13 @@ if (chatForm) {
     if (!text) return;
     addMsg(text, "me");
     input.value = "";
+    showTyping();
     try {
       const res = await api("/api/sessions/" + sessionId + "/messages", "POST", { text });
+      hideTyping();
       addMsg(res.reply, "bot", res.language);
     } catch (err) {
+      hideTyping();
       addMsg("Sorry, something went wrong on my side. Please try again.", "bot", "en");
     }
   };
@@ -318,35 +338,35 @@ if (document.getElementById("issues")) {
     document.getElementById("stats").innerHTML =
       '<div class="stats">' +
       statCard(c.sessions || 0, "chats started") +
-      statCard(c.bookings || 0, "bookings") +
-      statCard(c.orders || 0, "orders") +
-      statCard(c.open_issues || 0, "open issues") +
-      statCard((a.conversion_percent || 0) + "%", "chats → booking/order") +
+      statCard(c.bookings || 0, "bookings", "hl") +
+      statCard(c.orders || 0, "orders", "hl") +
+      statCard(c.open_issues || 0, "open issues", (c.open_issues || 0) > 0 ? "alert" : "") +
+      statCard((a.conversion_percent || 0) + "%", "chats → booking/order", "hl") +
       "</div>" +
       '<p class="muted">' + (a.converted_sessions || 0) + " of " + (c.sessions || 0) +
       " chats turned into a booking or an order.</p>";
     document.getElementById("recent").innerHTML =
       (a.recent_activity || []).length
-        ? "<ul>" + a.recent_activity.map((r) =>
-            "<li><b>" + esc(r.kind) + "</b> " + esc(r.reference) + " — " + esc(r.text) +
-            ' <span class="badge info">' + esc(r.status) + "</span></li>").join("") + "</ul>"
+        ? '<ul class="timeline">' + a.recent_activity.map((r) =>
+            '<li><span class="t-dot kind-' + esc(r.kind) + '"></span><span class="t-text"><b>' + esc(r.kind) + "</b> " + esc(r.reference) + " — " + esc(r.text) +
+            '</span><span class="badge info">' + esc(r.status) + "</span></li>").join("") + "</ul>"
         : '<p class="empty">Nothing yet — try a demo chat first.</p>';
     const open = d.issues.filter((i) => i.status === "open");
     document.getElementById("issues").innerHTML =
       table(open, [
-        ["Ref", (r) => r.reference], ["Problem", (r) => r.problem_type],
+        ["Ref", (r) => '<span class="ref-code">' + esc(r.reference) + "</span>", true], ["Problem", (r) => r.problem_type],
         ["What happened", (r) => r.summary], ["Customer", (r) => r.customer_name + " — " + r.customer_contact],
         ["Business", (r) => bizById[r.business_id] || ""], ["When", (r) => r.created_at],
         ["", (r) => actionBtn("Resolve", "secondary", "resolve-issue:" + r.id), true],
-      ]) + (open.length ? '<p><span class="badge open">needs callback</span> — call these customers back first.</p>' : "");
+      ]) + (open.length ? '<div class="callout"><b>Needs callback:</b> call these customers back first.</div>' : "");
     document.getElementById("bookings").innerHTML = table(d.bookings, [
-      ["Ref", (r) => r.reference], ["Service", (r) => r.service],
+      ["Ref", (r) => '<span class="ref-code">' + esc(r.reference) + "</span>", true], ["Service", (r) => r.service],
       ["When", (r) => r.date + " " + r.time], ["Customer", (r) => r.customer_name + " — " + r.customer_phone],
       ["Status", (r) => r.status], ["Business", (r) => bizById[r.business_id] || ""],
       ["", (r) => bookingActions(r), true],
     ]);
     document.getElementById("orders").innerHTML = table(d.orders, [
-      ["Ref", (r) => r.reference],
+      ["Ref", (r) => '<span class="ref-code">' + esc(r.reference) + "</span>", true],
       ["Items", (r) => r.items.map((i) => i.quantity + " × " + i.name).join(", ")],
       ["Customer", (r) => r.customer_name + " — " + r.customer_phone],
       ["Status", (r) => r.status], ["Business", (r) => bizById[r.business_id] || ""],
@@ -356,10 +376,18 @@ if (document.getElementById("issues")) {
       ["Started", (r) => r.created_at],
       ["Session", (r) => r.id],
     ]);
+    const setCount = (id, n) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = n ? n + (n === 1 ? " item" : " items") : "";
+    };
+    setCount("issuesCount", open.length);
+    setCount("bookingsCount", d.bookings.length);
+    setCount("ordersCount", d.orders.length);
+    setCount("sessionsCount", d.sessions.length);
   }
 
-  function statCard(value, label) {
-    return '<div class="stat"><div class="stat-num">' + esc(value) + '</div><div class="muted">' + esc(label) + "</div></div>";
+  function statCard(value, label, cls) {
+    return '<div class="stat ' + (cls || "") + '"><div class="stat-num">' + esc(value) + '</div><div class="muted">' + esc(label) + "</div></div>";
   }
 
   function bookingActions(r) {

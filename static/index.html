@@ -4,110 +4,223 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Live Receptionist — your business, answered in any language</title>
+<meta name="description" content="An AI receptionist that answers your customers in English, Urdu, Roman Urdu and Punjabi — from your own services, prices and hours. Books appointments, takes orders, and logs problems for callback.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f766e'/%3E%3Cpath d='M16 7c-4.97 0-9 3.13-9 7 0 2.21 1.21 4.18 3.09 5.47L8 24l4.6-2.07c1.08.28 2.22.44 3.4.44 4.97 0 9-3.13 9-7s-4.03-7-9-7z' fill='white'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
+<header class="topnav">
+  <div class="topnav-inner">
+    <a class="brandmark" href="/">
+      <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></span>
+      Live Receptionist
+    </a>
+    <nav class="topnav-links">
+      <a href="#try-demo">Try a demo</a>
+      <a href="#how-it-works">How it works</a>
+      <a href="#pilot">Free pilot</a>
+      <a href="/dashboard">Owner dashboard</a>
+      <a class="btn" href="#try-own">Set up my business</a>
+    </nav>
+  </div>
+</header>
+
 <div class="wrap">
-  <div class="hero">
-    <span class="tag">Live AI Receptionist — built by Amina Abru</span>
-    <h1>Never miss a customer again.</h1>
-    <p>Your customers message at 9pm, in Urdu, in Punjabi, in English. This receptionist answers straight away — from <b>your own</b> services, prices and hours — books appointments, takes orders, and sorts out problems while you work.</p>
-    <p>It never invents a price. It never guesses your hours. If it can't solve a problem, it takes the customer's details and puts them on your list to call back.</p>
-    <a class="btn" href="#try-demo">Try a live demo ↓</a>
-    <a class="btn secondary" href="#pilot" style="color:#fff;border-color:#fff;background:transparent">Free 2-week pilot</a>
-  </div>
-
-  <div class="card" id="try-demo">
-    <h2>Try it live — right now, no sign-up</h2>
-    <p class="muted">Pick a business and chat with its receptionist. Prefer listening to reading? Tap 🔊 on any reply and it is read out loud, in English, Urdu, Roman Urdu or Punjabi.</p>
-    <p class="muted">Ask about prices, book something, place an order, or report a problem — in English, Urdu, Roman Urdu or Punjabi.</p>
-    <div id="demoPicker"><p class="muted">Loading demos…</p></div>
-    <p class="muted" id="demoError"></p>
-  </div>
-
-  <div class="card">
-    <h2>What it does for your business</h2>
-    <p>🗣️ <b>Speaks your customer's language</b> — English, Urdu, Roman Urdu, Punjabi, and more when connected to AI.</p>
-    <p>📅 <b>Books appointments</b> for salons and clinics — and lets customers change or cancel by booking reference.</p>
-    <p>🛒 <b>Takes orders</b> for bakeries, restaurants and shops.</p>
-    <p>🎓 <b>Answers course and fee questions</b> for academies and schools.</p>
-    <p>🛠️ <b>Handles problems</b> — wrong order, late delivery, refund. It quotes your policy if it covers the problem, otherwise logs it as an open issue for you to call back.</p>
-    <p>📋 <b>Every chat, booking and order is saved</b> on your <a href="/dashboard">owner dashboard</a> — your lead list, with counts and conversion.</p>
-  </div>
-
-  <div class="card" id="pilot">
-    <h2>Free 2-week pilot</h2>
-    <p>Want this answering for <b>your</b> business? We set it up with your real services, prices and hours, and it runs free for two weeks. You keep every lead it collects. After two weeks you decide — keep it, or walk away with your data.</p>
-    <p class="muted">No card needed for the pilot. To start, fill in your business below and try it first — then get in touch and we'll put your live version up.</p>
-    <a class="btn" href="#try-own">Set up my business ↓</a>
-  </div>
-
-  <div class="card" id="try-own">
-    <h2>Try it on your business</h2>
-    <p class="muted">Fill in your own details and get a live receptionist for your business in under a minute. Nothing is shared — your details stay in this demo until you ask for your own copy.</p>
-    <form id="bizForm">
-      <label for="bizName">Business name *</label>
-      <input id="bizName" required placeholder="e.g. Rose Beauty Salon">
-
-      <label for="bizType">Business type *</label>
-      <select id="bizType">
-        <option value="salon">Salon / Hair &amp; Beauty</option>
-        <option value="clinic">Clinic / Health</option>
-        <option value="bakery">Bakery / Café</option>
-        <option value="academy">Academy / School</option>
-        <option value="restaurant">Restaurant / Takeaway</option>
-        <option value="shop">Shop / Store</option>
-        <option value="general">General / Other business</option>
-      </select>
-      <button type="button" class="btn small secondary" id="templateBtn">Fill in sample items for this type</button>
-      <span class="muted" id="templateNote"></span>
-
-      <label>What you offer — services / menu items / courses / products *</label>
-      <div id="items"></div>
-      <button type="button" class="btn small secondary" id="addItemBtn">+ Add another item</button>
-
-      <label for="hours">Opening hours</label>
-      <input id="hours" placeholder="e.g. Tue–Sat 9am–6pm. Closed Mondays.">
-      <div class="row">
-        <div>
-          <label for="openTime">Opens at (for booking checks, optional)</label>
-          <input id="openTime" type="time" value="09:00">
-        </div>
-        <div>
-          <label for="closeTime">Closes at (optional)</label>
-          <input id="closeTime" type="time" value="18:00">
-        </div>
+  <section class="hero">
+    <div>
+      <span class="tag"><span class="dot"></span>Live AI Receptionist — built by Amina Abru</span>
+      <h1>Never miss a <em>customer</em> again.</h1>
+      <p class="lede">Your customers message at 9pm — in Urdu, in Punjabi, in English. This receptionist answers straight away, from <b>your own</b> services, prices and hours. It books appointments, takes orders, and sorts out problems while you work.</p>
+      <p class="lede">It never invents a price. It never guesses your hours. And if it can't solve a problem, it takes the customer's details and puts them on your list to call back.</p>
+      <div class="hero-cta">
+        <a class="btn" href="#try-demo">Try a live demo ↓</a>
+        <a class="btn secondary" href="#pilot">Free 2-week pilot</a>
       </div>
-      <label for="closedDays">Closed on (hold Ctrl/Cmd to pick several)</label>
-      <select id="closedDays" multiple size="3">
-        <option>Monday</option><option>Tuesday</option><option>Wednesday</option>
-        <option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option>
-      </select>
+      <ul class="hero-points">
+        <li>English · Urdu · Roman Urdu · Punjabi</li>
+        <li>Replies instantly, day and night</li>
+        <li>No card needed for the pilot</li>
+      </ul>
+    </div>
 
-      <label for="location">Address / location</label>
-      <input id="location" placeholder="e.g. 12 High Street, Leeds">
-
-      <div class="row">
+    <div class="preview" aria-label="Sample conversation with the AI receptionist">
+      <div class="preview-head">
+        <span class="preview-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></span>
         <div>
-          <label for="ownerEmail">Your email (optional — so leads can reach you)</label>
-          <input id="ownerEmail" type="email" placeholder="you@yourbusiness.com">
+          <b>Dune Hair &amp; Beauty — AI Receptionist</b>
+          <span><span class="online-dot"></span>Online · replies instantly</span>
         </div>
-        <div>
-          <label for="ownerPhone">Your phone (optional)</label>
-          <input id="ownerPhone" placeholder="+44 ...">
-        </div>
+        <span class="pill">SAMPLE CHAT</span>
       </div>
+      <div class="preview-body">
+        <div class="msg me">Hi! Do you have a haircut slot tomorrow?</div>
+        <div class="msg bot">Yes — tomorrow at 2:30pm is free. Shall I book it for you?</div>
+        <div class="msg me">Yes please. My name is Ayesha, 07123 456789.</div>
+        <div class="msg bot">Booked — your reference is <span class="ref">BK-4F2K</span>. We will send you a reminder the day before.</div>
+      </div>
+      <div class="preview-foot">
+        <span class="fake-input">Type your message…</span>
+        <span class="fake-send" aria-hidden="true">→</span>
+      </div>
+    </div>
+  </section>
 
-      <label for="policies">Policies / notes (optional — refunds, exchanges, cancellations)</label>
-      <textarea id="policies" rows="2" placeholder="e.g. Full refund if cancelled 24 hours before. Wrong orders are replaced free."></textarea>
-      <p class="muted">The receptionist uses these notes when a customer reports a problem.</p>
+  <section class="section" id="how-it-works">
+    <div class="section-head">
+      <span class="eyebrow">How it works</span>
+      <h2>Three steps, no missed calls</h2>
+    </div>
+    <div class="steps">
+      <div class="step"><span class="num">1</span><h3>Your customer messages</h3><p>At 9pm, in any language — a question, a booking, an order, a problem.</p></div>
+      <div class="step"><span class="num">2</span><h3>The receptionist answers</h3><p>From your real prices and hours. It books the slot, takes the order, or quotes your policy.</p></div>
+      <div class="step"><span class="num">3</span><h3>You see every lead</h3><p>Every chat, booking and order lands on your owner dashboard — with the ones that need a callback on top.</p></div>
+    </div>
+  </section>
 
-      <button type="submit" class="btn">Create my live receptionist →</button>
-      <p class="muted" id="formError"></p>
-    </form>
-  </div>
+  <section class="section" id="try-demo">
+    <div class="card">
+      <span class="eyebrow">Try it live</span>
+      <h2>Chat with a real receptionist — right now, no sign-up</h2>
+      <p class="muted">Pick a business and chat with its receptionist. Prefer listening to reading? Tap 🔊 on any reply and it is read out loud, in English, Urdu, Roman Urdu or Punjabi.</p>
+      <p class="muted">Ask about prices, book something, place an order, or report a problem — in English, Urdu, Roman Urdu or Punjabi.</p>
+      <div id="demoPicker"><p class="muted">Loading demos…</p></div>
+      <p class="muted" id="demoError"></p>
+    </div>
+  </section>
 
-  <p class="muted">Built by Amina Abru — FastAPI + plain HTML/JS. The Dune demo uses the salon's real published prices; the other demos are clearly labelled samples with fictional prices.</p>
+  <section class="section">
+    <div class="section-head">
+      <span class="eyebrow">What it does</span>
+      <h2>One receptionist, every job at the front desk</h2>
+    </div>
+    <div class="features">
+      <div class="feature">
+        <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></span>
+        <h3>Speaks your customer's language</h3>
+        <p>English, Urdu, Roman Urdu, Punjabi — and more when connected to AI.</p>
+      </div>
+      <div class="feature">
+        <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
+        <h3>Books appointments</h3>
+        <p>For salons and clinics — and lets customers change or cancel by booking reference.</p>
+      </div>
+      <div class="feature">
+        <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg></span>
+        <h3>Takes orders</h3>
+        <p>For bakeries, restaurants and shops — with quantities, totals and customer details.</p>
+      </div>
+      <div class="feature">
+        <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+        <h3>Answers course and fee questions</h3>
+        <p>For academies and schools — courses, durations, fees and enrolment.</p>
+      </div>
+      <div class="feature">
+        <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span>
+        <h3>Handles problems</h3>
+        <p>Wrong order, late delivery, refund. It quotes your policy if it covers the problem, otherwise logs it as an open issue for you to call back.</p>
+      </div>
+      <div class="feature">
+        <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg></span>
+        <h3>Every lead is saved</h3>
+        <p>Every chat, booking and order is saved on your <a href="/dashboard">owner dashboard</a> — your lead list, with counts and conversion.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="pilot">
+    <div class="card">
+      <span class="eyebrow">Free 2-week pilot</span>
+      <h2>Want this answering for your business?</h2>
+      <p>We set it up with your real services, prices and hours, and it runs free for two weeks. You keep every lead it collects. After two weeks you decide — keep it, or walk away with your data.</p>
+      <p class="muted">No card needed for the pilot. To start, fill in your business below and try it first — then get in touch and we'll put your live version up.</p>
+      <a class="btn accent" href="#try-own">Set up my business ↓</a>
+    </div>
+  </section>
+
+  <section class="section" id="try-own">
+    <div class="card">
+      <span class="eyebrow">Your business</span>
+      <h2>Try it on your business</h2>
+      <p class="muted">Fill in your own details and get a live receptionist for your business in under a minute. Nothing is shared — your details stay in this demo until you ask for your own copy.</p>
+      <form id="bizForm">
+        <div class="form-section">
+          <h3>About your business</h3>
+          <label for="bizName">Business name *</label>
+          <input id="bizName" required placeholder="e.g. Rose Beauty Salon">
+
+          <label for="bizType">Business type *</label>
+          <select id="bizType">
+            <option value="salon">Salon / Hair &amp; Beauty</option>
+            <option value="clinic">Clinic / Health</option>
+            <option value="bakery">Bakery / Café</option>
+            <option value="academy">Academy / School</option>
+            <option value="restaurant">Restaurant / Takeaway</option>
+            <option value="shop">Shop / Store</option>
+            <option value="general">General / Other business</option>
+          </select>
+          <button type="button" class="btn small secondary" id="templateBtn">Fill in sample items for this type</button>
+          <span class="muted" id="templateNote"></span>
+        </div>
+
+        <div class="form-section">
+          <h3>What you offer</h3>
+          <label>Services / menu items / courses / products *</label>
+          <div id="items"></div>
+          <button type="button" class="btn small secondary" id="addItemBtn">+ Add another item</button>
+        </div>
+
+        <div class="form-section">
+          <h3>Hours &amp; location</h3>
+          <label for="hours">Opening hours</label>
+          <input id="hours" placeholder="e.g. Tue–Sat 9am–6pm. Closed Mondays.">
+          <div class="row">
+            <div>
+              <label for="openTime">Opens at <span class="opt">(for booking checks, optional)</span></label>
+              <input id="openTime" type="time" value="09:00">
+            </div>
+            <div>
+              <label for="closeTime">Closes at <span class="opt">(optional)</span></label>
+              <input id="closeTime" type="time" value="18:00">
+            </div>
+          </div>
+          <label for="closedDays">Closed on <span class="opt">(hold Ctrl/Cmd to pick several)</span></label>
+          <select id="closedDays" multiple size="3">
+            <option>Monday</option><option>Tuesday</option><option>Wednesday</option>
+            <option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option>
+          </select>
+
+          <label for="location">Address / location</label>
+          <input id="location" placeholder="e.g. 12 High Street, Leeds">
+        </div>
+
+        <div class="form-section">
+          <h3>How leads reach you <span class="opt">(optional)</span></h3>
+          <div class="row">
+            <div>
+              <label for="ownerEmail">Your email</label>
+              <input id="ownerEmail" type="email" placeholder="you@yourbusiness.com">
+            </div>
+            <div>
+              <label for="ownerPhone">Your phone</label>
+              <input id="ownerPhone" placeholder="+44 ...">
+            </div>
+          </div>
+
+          <label for="policies">Policies / notes <span class="opt">(optional — refunds, exchanges, cancellations)</span></label>
+          <textarea id="policies" rows="2" placeholder="e.g. Full refund if cancelled 24 hours before. Wrong orders are replaced free."></textarea>
+          <p class="muted">The receptionist uses these notes when a customer reports a problem.</p>
+        </div>
+
+        <button type="submit" class="btn">Create my live receptionist →</button>
+        <p class="muted" id="formError"></p>
+      </form>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <p><b>Live Receptionist</b> — built by Amina Abru · FastAPI + plain HTML/JS.</p>
+    <p class="muted fine">The Dune demo uses the salon's real published prices; the other demos are clearly labelled samples with fictional prices.</p>
+  </footer>
 </div>
 <script src="/static/app.js"></script>
 </body>
